@@ -17,7 +17,7 @@ import librosa
 import soundfile as sf
 
 RESULTS_DIR = os.path.join(os.path.dirname(__file__), "results")
-WAV_SUBDIR  = os.path.join(RESULTS_DIR, "wav_converted")
+WAV_SUBDIR  = os.path.join(os.path.dirname(__file__), "data", "wav_converted")
 
 def convert_mp3_to_wav(mp3_path: str, wav_path: str, target_sr: int = 22050) -> bool:
     """

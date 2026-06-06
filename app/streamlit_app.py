@@ -10,6 +10,7 @@ import os
 import sys
 import numpy as np
 import librosa
+import soundfile as sf
 import streamlit as st
 import plotly.graph_objects as go
 from datetime import datetime
@@ -155,7 +156,7 @@ with st.sidebar:
     st.divider()
     st.markdown("### Project Workflow")
     st.markdown("""
-    <div class='step-card'><b>1. Upload Audio</b><br><small>Accepts WAV speech input</small></div>
+    <div class='step-card'><b>1. Upload Audio</b><br><small>Accepts WAV or MP3 speech input</small></div>
     <div class='step-card'><b>2. Analyze Speech</b><br><small>Extract parameters using Librosa</small></div>
     <div class='step-card'><b>3. Detect Emotion</b><br><small>Evaluate speech acoustics</small></div>
     <div class='step-card'><b>4. Speech-To-Text</b><br><small>Google Web ASR transcription</small></div>
@@ -171,11 +172,11 @@ with st.sidebar:
 st.markdown("<h1 class='main-title'>DP6 – Accent Shift</h1>", unsafe_allow_html=True)
 st.markdown("<p class='subtitle'>Emotion-Preserving Accent Conversion</p>", unsafe_allow_html=True)
 
-# Project Stats Banner (Fix 4)
+# Project Stats Banner
 stat_col1, stat_col2, stat_col3 = st.columns(3)
-stat_col1.metric("Supported Accents", "3")
+stat_col1.metric("Supported Accents", "4")
 stat_col2.metric("Emotion Classes", "4")
-stat_col3.metric("Audio Formats", "WAV")
+stat_col3.metric("Audio Formats", "WAV, MP3")
 
 st.divider()
 
@@ -245,15 +246,37 @@ if uploaded_file is not None:
         
         st.divider()
         
-        # Speech-to-Text Transcription (Fix 2: Reusing run_speech_to_text from stt.py)
+        # Speech-to-Text Transcription
         st.subheader("Speech-To-Text")
         
         # Only run transcription if it hasn't been computed yet
         if st.session_state.transcribed_text is None:
             with st.spinner("Extracting transcription text..."):
-                transcribed_text_val = run_speech_to_text(temp_filepath)
+                # SpeechRecognition only supports WAV/AIFF/FLAC natively.
+                # If the uploaded file is MP3, convert it to a temp WAV first.
+                stt_input_path = temp_filepath
+                temp_wav_for_stt = None
+                
+                if file_ext == ".mp3":
+                    try:
+                        temp_wav_for_stt = os.path.join(temp_dir, "_stt_temp.wav")
+                        y_stt, sr_stt = librosa.load(temp_filepath, sr=None, mono=True)
+                        sf.write(temp_wav_for_stt, y_stt, sr_stt, subtype="PCM_16")
+                        stt_input_path = temp_wav_for_stt
+                    except Exception as e:
+                        st.warning(f"Could not convert MP3 for transcription: {e}")
+                
+                transcribed_text_val = run_speech_to_text(stt_input_path)
+                
+                # Clean up the temp WAV file
+                if temp_wav_for_stt and os.path.exists(temp_wav_for_stt):
+                    try:
+                        os.remove(temp_wav_for_stt)
+                    except Exception:
+                        pass
+                
                 if transcribed_text_val is None:
-                    st.warning("Speech recognition could not recognize the speech automatically. Please type it in manually.")
+                    st.warning("Speech recognition could not recognize the speech. Please type the transcription manually.")
                     transcribed_text_val = ""
                 st.session_state.transcribed_text = transcribed_text_val
             
@@ -599,7 +622,7 @@ if uploaded_file is not None:
         st.info("⚡ Convert the accent of the audio to view converted contours, comparison graphs, and similarity scores.")
 
 else:
-    st.info("👈 Please upload a WAV audio file to begin the pipeline.")
+    st.info("👈 Please upload a WAV or MP3 audio file to begin the pipeline.")
     st.divider()
     st.subheader("DP6 Accent Shift Architecture Overview")
     st.markdown("""

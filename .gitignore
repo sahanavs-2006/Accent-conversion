@@ -21,6 +21,8 @@ env/
 # Temp / generated audio (keep only demo results)
 data/temp/
 results/error_log.txt
+results/*.mp3
+!results/demo_*.mp3
 
 # OS files
 .DS_Store

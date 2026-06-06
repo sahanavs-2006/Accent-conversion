@@ -26,8 +26,8 @@ async def generate_segment(text, voice, rate, pitch, volume, output_path):
     await communicate.save(output_path)
 
 def main():
-    results_dir = "results"
-    os.makedirs(results_dir, exist_ok=True)
+    output_dir = "data"
+    os.makedirs(output_dir, exist_ok=True)
     
     print("="*60)
     # Print clear progress header
@@ -64,7 +64,7 @@ def main():
             audio_segments = audio_segments[:-1]
             y_combined = np.concatenate(audio_segments)
             
-            output_file = os.path.join(results_dir, f"mixed_emotion_{accent_name}.wav")
+            output_file = os.path.join(output_dir, f"mixed_emotion_{accent_name}.wav")
             sf.write(output_file, y_combined, sr)
             print(f"SUCCESS: Created combined voice file: {output_file}")
             
