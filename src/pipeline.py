@@ -59,7 +59,7 @@ def main():
 
     print("\n" + "=" * 50)
     print("\nAnalysis complete.")
-    print("To convert accent, run: python src/full_pipeline.py")
+
 
 
 if __name__ == "__main__":
